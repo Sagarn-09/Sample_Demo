@@ -659,6 +659,9 @@ public class Sheet25UpsView extends JFrame {
     private static final String ARABIC_FONT_PATH
             = "application/master/storeandallocation/NotoNaskhArabic-Regular.ttf";
 
+    private static final String BACKGROUND_PATH
+            = "application/master/storeandallocation/underlay_1.png";
+
     // ==========================================
     // MM TO POINT CONVERSION (1 inch = 25.4 mm = 72 pt)
     // ==========================================
@@ -740,148 +743,92 @@ public class Sheet25UpsView extends JFrame {
 
             com.lowagie.text.Font arabicNameFont
                     = new com.lowagie.text.Font(arabicBaseFont, ARABIC_FONT_SIZE);
+            
+            Image background = Image.getInstance(
+        Sheet25UpsView.class.getClassLoader()
+                .getResource(BACKGROUND_PATH)
+);
+
+background.scaleAbsolute(mm(PAGE_WIDTH), mm(PAGE_HEIGHT));
+background.setAbsolutePosition(0, 0);
 
             Map<String, Image> imageCache = new HashMap<>();
 
             float cardW = mm(CARD_WIDTH);
             float cardH = mm(CARD_HEIGHT);
 
-//            for (int i = 0; i < records.size(); i++) {
-//
-//                int position = i % CARDS_PER_SHEET;
-//
-//                // Start a new sheet after every 25 cards
-//                if (i > 0 && position == 0) {
-//                    document.newPage();
-//                }
-//
-//                int row = position / COLS;
-//                int col = position % COLS;
-//
-//                float cardX = mm(CARD_X_COORDS[col]);
-//
-//                float cardTop = mm(PAGE_HEIGHT - CARD_Y_COORDS[row]);
-//                float cardY = cardTop - cardH;
-//
-//                drawCard(
-//                        cb, cardX, cardY,
-//                        cardW, cardH,
-//                        records.get(i),
-//                        idFont,
-//                        englishNameFont,
-//                        arabicNameFont,
-//                        imageCache
-//                );
-//            }
+            int totalRecords = records.size();
 
+            int totalSheets = (int) Math.ceil(totalRecords / 25.0);
 
-//int totalRecords = records.size();
-//
-//int totalSheets = (int) Math.ceil(totalRecords / 25.0);
-//
-//for (int sheet = 0; sheet < totalSheets; sheet++) {
-//
-//    if (sheet > 0) {
-//        document.newPage();
-//    }
-//
-//    for (int row = 0; row < ROWS; row++) {
-//
-//        for (int col = 0; col < COLS; col++) {
-//
-//            // Record mapping: 25 UPS sheet-wise order
-//            int recordIndex = (sheet * COLS)
-//                    + (row * 50)
-//                    + col;
-//
-//            // Do not print missing records
-//            if (recordIndex >= totalRecords) {
-//                continue;
-//            }
-//
-//            float cardX = mm(CARD_X_COORDS[col]);
-//
-//            float cardTop = mm(PAGE_HEIGHT - CARD_Y_COORDS[row]);
-//
-//            float cardY = cardTop - cardH;
-//
-//            drawCard(
-//                    cb,
-//                    cardX,
-//                    cardY,
-//                    cardW,
-//                    cardH,
-//                    records.get(recordIndex),
-//                    idFont,
-//                    englishNameFont,
-//                    arabicNameFont,
-//                    imageCache
-//            );
-//        }
-//    }
-//}
+            for (int sheet = 0; sheet < totalSheets; sheet++) {
 
+                if (sheet > 0) {
+                    document.newPage();
+                }
+                
+                 // SET BACKGROUND ON EVERY PAGE
+                    cb.addImage(background);
 
+                // Current 250-record batch
+                int groupStart = (sheet / 10) * 250;
 
-int totalRecords = records.size();
+                // Sheet number inside current batch (0 to 9)
+                int sheetInGroup = sheet % 10;
 
-int totalSheets = (int) Math.ceil(totalRecords / 25.0);
+                // Check whether current 250-record group is complete
+                boolean isComplete250Group
+                        = (groupStart + 250) <= totalRecords;
 
-for (int sheet = 0; sheet < totalSheets; sheet++) {
+                for (int row = 0; row < ROWS; row++) {
 
-    if (sheet > 0) {
-        document.newPage();
-    }
+                    for (int col = 0; col < COLS; col++) {
 
-    for (int row = 0; row < ROWS; row++) {
+                        int recordIndex;
 
-        for (int col = 0; col < COLS; col++) {
+                        if (isComplete250Group) {
 
-            int recordIndex;
+                            // SPECIAL ORDER: Complete 250 records
+                            recordIndex = groupStart
+                                    + (sheetInGroup * 5)
+                                    + (row * 50)
+                                    + col;
 
-            // First 250 records: special 10-sheet printing sequence
-            if (sheet < 10) {
+                        } else {
 
-                recordIndex = (sheet * 5)
-                        + (row * 50)
-                        + col;
+                            // NORMAL SERIAL ORDER: Remaining records
+                            recordIndex = groupStart
+                                    + (sheetInGroup * 25)
+                                    + (row * 5)
+                                    + col;
+                        }
 
-            } 
-            // After 250 records: normal serial-wise printing
-            else {
+                        // Skip unavailable records
+                        if (recordIndex >= totalRecords) {
+                            continue;
+                        }
 
-                recordIndex = (sheet * 25)
-                        + (row * 5)
-                        + col;
+                        float cardX = mm(CARD_X_COORDS[col]);
+
+                        float cardTop = mm(PAGE_HEIGHT - CARD_Y_COORDS[row]);
+
+                        float cardY = cardTop - cardH;
+
+                        drawCard(
+                                cb,
+                                cardX,
+                                cardY,
+                                cardW,
+                                cardH,
+                                records.get(recordIndex),
+                                idFont,
+                                englishNameFont,
+                                arabicNameFont,
+                                imageCache
+                        );
+                    }
+                }
             }
-
-            // Check available records
-            if (recordIndex >= totalRecords) {
-                continue;
-            }
-
-            float cardX = mm(CARD_X_COORDS[col]);
-
-            float cardTop = mm(PAGE_HEIGHT - CARD_Y_COORDS[row]);
-
-            float cardY = cardTop - cardH;
-
-            drawCard(
-                    cb,
-                    cardX,
-                    cardY,
-                    cardW,
-                    cardH,
-                    records.get(recordIndex),
-                    idFont,
-                    englishNameFont,
-                    arabicNameFont,
-                    imageCache
-            );
-        }
-    }
-}
-
 
         } finally {
             if (documentOpened && document.isOpen()) {
